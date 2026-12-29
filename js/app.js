@@ -67,6 +67,7 @@ const selo = m => m.conferido
 const QUESTOES = {}, CARTOES = {};
 G.diag.forEach((q, i) => { q.id = 'd' + i; QUESTOES[q.id] = q; });
 G.sim.forEach((q, i) => { q.id = 's' + i; QUESTOES[q.id] = q; });
+G.sim2.forEach((q, i) => { q.id = 't' + i; QUESTOES[q.id] = q; });
 G.modulos.forEach(m => {
   m.quiz.forEach((q, i) => { q.id = `m${m.id}-${i}`; QUESTOES[q.id] = q; });
   m.cartoes.forEach((c, i) => { CARTOES[`${m.id}-${i}`] = { id: `${m.id}-${i}`, m: m.id, f: c[0], v: c[1] }; });
@@ -126,7 +127,7 @@ const vencidos = () => Object.values(CARTOES).filter(c => S.cart[c.id] && S.cart
 const tela = $('#conteudo');
 let limpar = () => {};
 
-const MENU = [['', 'Início', 'home'], ['modulos', 'Módulos', 'menu_book'], ['roteiro', 'Roteiro da prova', 'checklist'], ['conquistas', 'Conquistas', 'trophy'], ['laboratorios', 'Laboratórios', 'science'], ['cartoes', 'Cartões', 'style'], ['simulados', 'Simulados', 'quiz'], ['erros', 'Caderno de erros', 'assignment_late'], ['cronograma', 'Cronograma', 'calendar_month'], ['glossario', 'Inglês da prova', 'translate'], ['apostila', 'Apostila completa', 'auto_stories'], ['dados', 'Salvar progresso', 'save']];
+const MENU = [['', 'Início', 'home'], ['modulos', 'Módulos', 'menu_book'], ['roteiro', 'Roteiro da prova', 'checklist'], ['conquistas', 'Conquistas', 'trophy'], ['laboratorios', 'Laboratórios', 'science'], ['cartoes', 'Cartões', 'style'], ['simulados', 'Simulados', 'quiz'], ['erros', 'Caderno de erros', 'assignment_late'], ['resumos', 'Resumos de véspera', 'bolt'], ['cronograma', 'Cronograma', 'calendar_month'], ['glossario', 'Inglês da prova', 'translate'], ['apostila', 'Apostila completa', 'auto_stories'], ['dados', 'Salvar progresso', 'save']];
 const ICONE_DOM = ['cloud', 'move_to_inbox', 'database', 'monitoring', 'shield'];
 function menu(rota) {
   const rolagem = $('#menu > div')?.scrollTop || 0;
@@ -503,13 +504,15 @@ function laboratorio(id) {
 // ---------- Simulados ----------
 const COTA = { 65: [22, 17, 14, 12], 20: [7, 5, 4, 4] };
 function sortear(n) {
-  const banco = Object.values(QUESTOES).filter(q => domDe(q) > 0);
+  // Questões dos Simulados 1 e 2 só entram depois de respondidas neles, para continuarem inéditas
+  const banco = Object.values(QUESTOES).filter(q => domDe(q) > 0 && (!'st'.includes(q.id[0]) || S.q[q.id]));
   // Prefere as menos respondidas, com sorteio entre empates
   return embaralhar(COTA[n].flatMap((k, d) =>
     embaralhar(banco.filter(q => domDe(q) === d + 1)).sort((a, b) => (S.q[a.id]?.n || 0) - (S.q[b.id]?.n || 0)).slice(0, k)));
 }
 const TIPOS = {
   um: { nome: 'Simulado 1', min: 130, lista: () => embaralhar(G.sim) },
+  dois: { nome: 'Simulado 2', min: 130, lista: () => embaralhar(G.sim2) },
   misto: { nome: 'Simulado misto', min: 130, lista: () => sortear(65) },
   rapido: { nome: 'Simulado rápido', min: 40, lista: () => sortear(20) }
 };
@@ -518,9 +521,10 @@ function simulados() {
     <p>O formato segue a prova: 65 questões em 130 minutos, na proporção oficial dos domínios. As questões estão em inglês, como na prova, e cada uma tem um botão de tradução. Elas foram escritas para este guia e não são da prova real.</p>
     ${S.prova ? '<p class="aviso">Há um simulado em andamento. <a href="#/prova">Continuar</a>. Começar outro descarta esse.</p>' : ''}
     <div class="caixa escolha"><span class="forma cor1">${ic('assignment')}</span><div><strong>Simulado 1</strong><br>65 questões inéditas, 130 minutos</div><button class="pri" data-t="um">Começar</button></div>
+    <div class="caixa escolha"><span class="forma cor2">${ic('assignment')}</span><div><strong>Simulado 2</strong><br>65 questões inéditas, 130 minutos. Tem mais questões de duas respostas.</div><button class="pri" data-t="dois">Começar</button></div>
     <div class="caixa escolha"><span class="forma cor4">${ic('shuffle')}</span><div><strong>Simulado misto</strong><br>65 questões sorteadas de todo o guia, 130 minutos. Pode repetir o que você já viu.</div><button data-t="misto">Começar</button></div>
     <div class="caixa escolha"><span class="forma cor3">${ic('bolt')}</span><div><strong>Simulado rápido</strong><br>20 questões sorteadas, 40 minutos</div><button data-t="rapido">Começar</button></div>
-    <p class="suave">Deixe o Simulado 1 para depois de estudar os módulos. Ele mede melhor quando as questões ainda são novas.</p>
+    <p class="suave">Faça o Simulado 1 depois de estudar os módulos e o Simulado 2 cerca de duas semanas antes da prova. Eles medem melhor quando as questões ainda são novas, por isso só entram nos sorteios depois que você os fizer.</p>
     <h2>Seus resultados</h2>${S.hist.length ? `<div class="rolar"><table><tr><th>Data</th><th>Simulado</th><th>Acertos</th><th>D1</th><th>D2</th><th>D3</th><th>D4</th></tr>${[...S.hist].reverse().map(h =>
       `<tr><td>${dataBR(h.em)}</td><td>${TIPOS[h.t].nome}</td><td><strong>${pct(h.ok, h.n)}%</strong> (${h.ok} de ${h.n})</td>${h.d.map(x => `<td>${pct(x[0], x[1])}%</td>`).join('')}</tr>`).join('')}</table></div>` : '<p class="suave">Nenhum simulado feito ainda.</p>'}`;
   $$('[data-t]').forEach(b => b.onclick = async () => {
@@ -623,8 +627,9 @@ function cronograma() {
   let ac = 0;
   pend.forEach(m => { plano[Math.min(sEst - 1, Math.floor((ac + m.horas / 2) / horas * sEst))].push(m); ac += m.horas; });
   const nRev = semanas - sEst;
-  const rev = k => k === nRev - 1 ? 'Revisão leve: cartões, glossário e caderno de erros'
+  const rev = k => k === nRev - 1 ? 'Revisão leve: <a href="#/resumos">resumos de véspera</a>, cartões, glossário e caderno de erros'
     : k === 0 ? 'Simulado 1 e correção completa'
+    : k === 2 ? 'Simulado 2 e correção completa'
     : k % 2 ? 'Reforço do domínio mais fraco e caderno de erros' : 'Simulado misto e correção';
   tela.innerHTML = `<h1>Cronograma</h1>
     <div class="linha"><label>Início <input type="date" id="ini" value="${ini}"></label><label>Data da prova <input type="date" id="fim" value="${fim}"></label><button class="pri" id="ok">Salvar datas</button></div>
@@ -650,6 +655,17 @@ function glossario() {
 function apostilaCompleta() {
   tela.innerHTML = `<h1>Apostila completa</h1><p class="nao-imprime"><button class="pri" id="imprimir">${ic('print')}Imprimir ou salvar em PDF</button></p>` +
     G.modulos.map((m, i) => `<article class="texto ${i ? 'quebra' : ''}"><h1 style="margin-top:3rem">${m.id} ${esc(m.titulo)}</h1>${selo(m)}${md(m.apostila)}${m.itens.map(i => `<h2>${i.n} ${esc(i.t)}</h2>${md(i.x)}`).join('')}</article>`).join('');
+  $('#imprimir').onclick = () => window.print();
+}
+
+function resumos(d = '1') {
+  if (!G.resumos[d]) return naoAchei();
+  tela.innerHTML = `<h1>Resumos de véspera</h1>
+    <p class="nao-imprime">Uma página por domínio, para revisar na última semana. Se algo não fizer sentido, volte à teoria do módulo.</p>
+    <nav class="abas" aria-label="Domínios">${Object.keys(G.resumos).map(n => `<a href="#/resumos/${n}" ${n === d ? 'aria-current="page"' : ''}>Domínio ${n}</a>`).join('')}</nav>
+    <h2>Domínio ${d}: ${DOMINIOS[d].nome} (${DOMINIOS[d].peso}% da prova)</h2>
+    <p class="nao-imprime"><button id="imprimir">${ic('print')}Imprimir ou salvar em PDF</button></p>
+    <article class="texto">${md(G.resumos[d])}</article>`;
   $('#imprimir').onclick = () => window.print();
 }
 
@@ -683,7 +699,7 @@ function dados() {
 function naoAchei() { tela.innerHTML = '<h1>Página não encontrada</h1><p><a href="#/">Voltar ao início</a></p>'; }
 
 // ---------- Rotas ----------
-const ROTAS = { '': inicio, roteiro, modulos, modulo, cartoes, laboratorios, laboratorio, simulados, prova, resultado, conquistas: telaConquistas, erros: cadernoErros, cronograma, glossario, apostila: apostilaCompleta, dados, diagnostico };
+const ROTAS = { '': inicio, roteiro, modulos, modulo, cartoes, laboratorios, laboratorio, simulados, prova, resultado, conquistas: telaConquistas, erros: cadernoErros, cronograma, glossario, resumos, apostila: apostilaCompleta, dados, diagnostico };
 const abrirMenu = sim => {
   document.body.classList.toggle('menu-aberto', sim);
   $('#abrir-menu').setAttribute('aria-expanded', sim);

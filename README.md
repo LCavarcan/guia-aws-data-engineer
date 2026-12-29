@@ -16,7 +16,8 @@ Para continuar em outro computador, use **Salvar progresso**: baixe o arquivo em
 - Em cada módulo: aula com leitura em voz alta, apostila que pode virar PDF, cartões e quiz
 - Teoria detalhada e lista de verificação para cada um dos 120 itens do guia oficial da prova, mais 17 itens de fundamentos no módulo de base
 - Provinha inicial de 36 questões
-- Simulado de 65 questões em 130 minutos, mais simulados sorteados
+- Dois simulados de 65 questões inéditas em 130 minutos, mais simulados sorteados
+- Resumos de véspera, um por domínio, que podem virar PDF
 - Questões em inglês, como na prova, com botão de tradução e explicação em português
 - 12 laboratórios guiados na AWS: 9 no plano gratuito, 2 opcionais no plano pago e 1 de limpeza
 - XP, níveis, meta do dia, sequência de dias e conquistas

@@ -1,5 +1,5 @@
 // Estrutura comum dos dados. Carregado antes de todos os outros arquivos de conteúdo.
-const G = { modulos: [], diag: [], sim: [], glossario: [] };
+const G = { modulos: [], diag: [], sim: [], sim2: [], glossario: [] };
 
 const DOMINIOS = {
   0: { nome: 'Base', peso: 0 },
