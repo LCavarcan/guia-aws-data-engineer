@@ -92,7 +92,7 @@ const TEORIA = Object.values(G.itens);
 const ITENS = TEORIA.filter(i => !i.n.startsWith('0.'));
 G.modulos.forEach(m => {
   m.itens = TEORIA.filter(i => i.n.startsWith(m.id + '.'));
-  m.horas += Math.round(m.itens.length / 4); // cerca de 15 minutos por item
+  m.horas += Math.round(m.itens.reduce((a, i) => a + i.x.split(/\s+/).length, 0) / 1000); // cerca de 15 minutos a cada 250 palavras
 });
 const dominados = l => l.filter(i => S.item[i.n]).length;
 const detalheFeito = id => { const l = G.modulos.find(m => m.id === id).itens; return dominados(l) === l.length; };

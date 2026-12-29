@@ -95,7 +95,15 @@ No Aurora PostgreSQL, a extensão é **pgvector**. Nela, o índice IVF se chama 
     ['O que o Iceberg acrescenta ao data lake?', 'Transações ACID, UPDATE e DELETE, evolução de schema e time travel.'],
     ['Banco em memória e durável, compatível com Redis?', 'Amazon MemoryDB.'],
     ['Cache do DynamoDB em microssegundos?', 'DynamoDB Accelerator (DAX).'],
-    ['Onde ver bloqueios no Redshift?', 'STV_LOCKS e SVV_TRANSACTIONS.']
+    ['Onde ver bloqueios no Redshift?', 'STV_LOCKS e SVV_TRANSACTIONS.'],
+    ['No EXPLAIN do Redshift, o que DS_BCAST_INNER indica?', 'A tabela interna foi copiada para todos os nós. É ruim se ela for grande.'],
+    ['GSI com pouca capacidade de gravação afeta a tabela?', 'Sim. As gravações na tabela também sofrem throttling.'],
+    ['View comum ou materializada: qual guarda o resultado?', 'A materializada. Ela pode ficar desatualizada até o próximo refresh.'],
+    ['Por que TRUNCATE no meio de uma carga do Redshift é arriscado?', 'Ele confirma a transação na hora, e a tabela fica vazia para quem lê.'],
+    ['Como evitar deadlock entre duas cargas?', 'Acessando as tabelas sempre na mesma ordem.'],
+    ['No Iceberg, o DELETE libera espaço na hora?', 'Não. Só depois de compactar e expirar os snapshots antigos.'],
+    ['A busca com IVFFlat piorou depois que os dados cresceram. O que fazer?', 'Recriar o índice, porque os centros ficaram velhos, ou usar HNSW.'],
+    ['10 TB por um link de 1 Gbps com 80% de uso: quanto tempo?', 'Cerca de 28 horas.']
   ],
   quiz: [
     ['Analistas precisam juntar uma tabela do Redshift com anos de histórico em Parquet no S3, sem carregar o histórico. O que usar?', ['Amazon Redshift Spectrum'], ['Consulta federada do Redshift', 'DynamoDB Accelerator', 'AWS DataSync'], 'O Spectrum consulta arquivos no S3 por tabelas externas. A consulta federada é para bancos.'],
@@ -166,7 +174,16 @@ Guarda e valida schemas de **streaming** (Avro, JSON Schema, Protobuf) para MSK 
     ['Comando do Athena que descobre partições no estilo Hive?', 'MSCK REPAIR TABLE.'],
     ['Catálogo de negócio da AWS?', 'Amazon SageMaker Catalog.'],
     ['Para que serve o Glue Schema Registry?', 'Validar e versionar schemas de streaming.'],
-    ['O que faz um classifier personalizado?', 'Ensina o crawler a reconhecer um formato que os nativos não identificam.']
+    ['O que faz um classifier personalizado?', 'Ensina o crawler a reconhecer um formato que os nativos não identificam.'],
+    ['MSCK REPAIR TABLE remove partições apagadas do S3?', 'Não, ele só acrescenta. Use ALTER TABLE DROP PARTITION.'],
+    ['Partition projection funciona no Redshift Spectrum?', 'Não. Só no Athena.'],
+    ['As tabelas do EMR somem com o cluster. Qual é a saída com menor esforço?', 'Usar o Glue Data Catalog como metastore.'],
+    ['Quantos índices de partição uma tabela do Glue aceita?', 'Até 3.'],
+    ['O que é um resource link?', 'Um atalho no seu catálogo para uma tabela ou um banco compartilhado, em geral de outra conta.'],
+    ['O crawler criou centenas de tabelas em vez de uma. O que revisar?', 'Pastas por partição, schema único por caminho, table level e exclusões.'],
+    ['Como impedir que o crawler altere uma tabela em produção?', 'Usando o comportamento LOG na atualização e na exclusão.'],
+    ['Job do Glue na VPC não acha o S3. O que falta?', 'Rota para o S3: gateway endpoint ou NAT.'],
+    ['Sobre qual serviço o SageMaker Catalog foi construído?', 'Amazon DataZone.']
   ],
   quiz: [
     ['Uma tabela do Athena tem centenas de milhares de partições por hora, com padrão previsível, e o planejamento das consultas está lento. O que fazer?', ['Configurar partition projection'], ['Rodar MSCK REPAIR TABLE a cada consulta', 'Agendar um crawler a cada minuto', 'Remover as partições e usar CSV'], 'A projeção calcula as partições a partir da configuração, sem buscar cada uma no catálogo.'],
@@ -262,7 +279,15 @@ Localize os dados pessoais, apague em todas as cópias e considere versões e ba
     ['TTL do DynamoDB consome capacidade de escrita?', 'Não na região onde o item expira. A exclusão ocorre em segundo plano.'],
     ['Object Lock que nem o root contorna?', 'Modo compliance.'],
     ['Multi-AZ ou read replica para escalar leitura?', 'Read replica. Multi-AZ é para disponibilidade.'],
-    ['O que o VACUUM faz no Redshift?', 'Recupera espaço de linhas apagadas e reordena os dados.']
+    ['O que o VACUUM faz no Redshift?', 'Recupera espaço de linhas apagadas e reordena os dados.'],
+    ['Como dividir arquivos gzip para o COPY?', 'De 1 MB a 1 GB cada, em número múltiplo dos slices.'],
+    ['Como carregar só arquivos novos do S3 no Redshift, sem agendar?', 'Com auto-copy (COPY JOB).'],
+    ['Lifecycle ou Intelligent-Tiering para acesso imprevisível?', 'Intelligent-Tiering, que decide pelo acesso real. O lifecycle decide pela idade.'],
+    ['Por padrão, o lifecycle move objetos com menos de 128 KB?', 'Não.'],
+    ['TTL do DynamoDB gravado em milissegundos: o que acontece?', 'O item não expira. O valor precisa estar em segundos.'],
+    ['No RDS, a reserva da instância Multi-AZ atende leituras?', 'Não. No cluster Multi-AZ, com duas reservas, sim.'],
+    ['Qual é a diferença entre governance e compliance no Object Lock?', 'Em governance, uma permissão especial permite apagar. Em compliance, ninguém apaga antes do prazo.'],
+    ['RPO de segundos em outra região para um banco relacional?', 'Aurora Global Database.']
   ],
   quiz: [
     ['Uma carga no Redshift usa um único arquivo gzip de 50 GB e está lenta. Como acelerar?', ['Dividir em vários arquivos de tamanho parecido e usar COPY'], ['Trocar COPY por INSERT linha a linha', 'Manter o arquivo único e aumentar o timeout do comando COPY', 'Mover o arquivo para o Glacier'], 'O COPY carrega arquivos em paralelo pelas slices. Um gzip único não é dividido.'],
@@ -352,7 +377,15 @@ O **Amazon Kendra** faz busca semântica em documentos e está na lista da prova
     ['Ferramenta para converter schema de Oracle para PostgreSQL?', 'AWS SCT ou DMS Schema Conversion.'],
     ['Particionar por id de cliente é boa ideia?', 'Em geral não: alta cardinalidade gera partições demais. Prefira bucketing.'],
     ['O que é um embedding?', 'Vetor numérico que representa o significado de um conteúdo.'],
-    ['Tipo do Redshift para JSON semiestruturado?', 'SUPER.']
+    ['Tipo do Redshift para JSON semiestruturado?', 'SUPER.'],
+    ['Tabela fato ou dimensão: qual guarda as medidas?', 'A fato. A dimensão guarda as descrições.'],
+    ['Índice composto (a, b) ajuda um filtro só por b?', 'Em geral não. Ele serve para a, ou para a e b.'],
+    ['Em qual modo do Schema Registry o leitor novo lê dados antigos?', 'BACKWARD.'],
+    ['Por que renomear uma coluna é seguro no Iceberg?', 'Ele identifica as colunas por um número interno, não pelo nome.'],
+    ['Coluna nova no meio de um CSV: qual é o problema no Athena?', 'O CSV é lido pela posição, e as colunas seguintes se deslocam.'],
+    ['CDCLatencyTarget alta no DMS indica o quê?', 'Que a gravação no destino está lenta.'],
+    ['Linhagem ou CloudTrail para saber quem consultou um dado?', 'CloudTrail. A linhagem mostra por onde o dado passou.'],
+    ['RAG com resposta ruim: como separar erro de busca e de geração?', 'Usando a API Retrieve, que devolve só os trechos encontrados.']
   ],
   quiz: [
     ['Um aplicativo lista os pedidos de um cliente por data. Qual desenho de chave no DynamoDB é o mais adequado?', ['Partition key customer_id e sort key order_date'], ['Partition key order_date e sort key status', 'Partition key status, sem sort key', 'Partition key fixa para todos os itens'], 'A Query busca por cliente e já devolve ordenado por data. As outras concentram tráfego ou exigem Scan.'],
