@@ -73,7 +73,16 @@ Quanto mais gerenciado, mais a AWS cuida de correções e sistema operacional. *
     ['Permissão necessária para entregar uma role a um serviço?', 'iam:PassRole.'],
     ['Regra de security group exigida pelo Glue em VPC?', 'Regra de entrada autorreferenciada.'],
     ['Para que servem S3 Access Points?', 'Dar endereço e política próprios a cada aplicação no mesmo bucket.'],
-    ['Conexão com banco dá timeout: senha ou rede?', 'Normalmente rede: security group, rota ou sub-rede.']
+    ['Conexão com banco dá timeout: senha ou rede?', 'Normalmente rede: security group, rota ou sub-rede.'],
+    ['Como bloquear um IP específico na VPC?', 'Com network ACL. Security group não tem regra de negação.'],
+    ['ACCEPT na ida e REJECT na volta no Flow Logs indica o quê?', 'Network ACL sem as portas efêmeras liberadas.'],
+    ['Como cortar o custo do NAT com tráfego do S3?', 'Com um gateway endpoint, que não tem custo.'],
+    ['Rotação de senha sem interrupção: qual estratégia?', 'Alternating users, com dois usuários.'],
+    ['A Lambda de rotação falha em setSecret. O que verificar?', 'Se ela alcança o banco: VPC e security group.'],
+    ['Para que serve o sts:ExternalId?', 'Evitar que um terceiro use a sua role em nome de outro cliente (confused deputy).'],
+    ['Permissions boundary concede permissão?', 'Não. Só limita. Vale a interseção com a política da role.'],
+    ['Como acessar uma instância privada sem porta 22 nem bastion?', 'Com o Session Manager, do Systems Manager.'],
+    ['No Unified Studio, o acesso aos dados pertence a quem?', 'Ao projeto. Quem sai dele perde o acesso.']
   ],
   quiz: [
     ['Senhas do RDS usadas por jobs do Glue precisam ser trocadas a cada 30 dias, sem intervenção. O que usar?', ['AWS Secrets Manager com rotação automática'], ['Variáveis do job atualizadas manualmente', 'Arquivo cifrado no S3', 'Tags no banco de dados'], 'O Secrets Manager troca a senha no banco e no segredo, e o job sempre busca a atual.'],
@@ -159,7 +168,15 @@ O **IAM Access Analyzer** aponta acesso externo e acesso sem uso, e gera políti
     ['SCP concede permissão?', 'Não. Só define o limite máximo.'],
     ['Secrets Manager ou Parameter Store para rotação nativa?', 'Secrets Manager.'],
     ['ARN certo para s3:ListBucket?', 'O do bucket. O s3:GetObject usa o dos objetos, com /*.'],
-    ['O que é ABAC?', 'Autorização que compara atributos, como tags da pessoa e do recurso.']
+    ['O que é ABAC?', 'Autorização que compara atributos, como tags da pessoa e do recurso.'],
+    ['Por que o ARN do segredo termina com asterisco na política?', 'O Secrets Manager acrescenta seis caracteres aleatórios ao nome.'],
+    ['Quanto tempo vale um token de autenticação do IAM no RDS?', '15 minutos, só para abrir a conexão.'],
+    ['Como dar SELECT em tabelas atuais e futuras no Redshift?', 'GRANT SELECT FOR TABLES IN SCHEMA.'],
+    ['Duas políticas de mascaramento valem para a mesma pessoa. Qual se aplica?', 'A de maior prioridade.'],
+    ['Qual é a ordem certa ao adotar o Lake Formation?', 'Conceder as permissões primeiro e só depois retirar IAMAllowedPrincipals.'],
+    ['LF-Tag e tag da AWS são a mesma coisa?', 'Não. A LF-Tag vale só no Lake Formation, para bancos, tabelas e colunas.'],
+    ['Como descobrir as permissões que uma role usa de fato?', 'Com last accessed e a geração de políticas do Access Analyzer.'],
+    ['Que permissão do IAM a pessoa precisa para ler dados pelo Lake Formation?', 'lakeformation:GetDataAccess.']
   ],
   quiz: [
     ['Analistas podem consultar uma tabela no Athena, mas não a coluna salario. Qual é a solução com menor esforço?', ['Conceder acesso às demais colunas no Lake Formation'], ['Criar cópias da tabela sem a coluna para cada equipe', 'Bloquear o prefixo do S3 com bucket policy', 'Cifrar o arquivo com outra chave'], 'O Lake Formation aplica permissão por coluna, sem duplicar dados.'],
@@ -256,7 +273,15 @@ Ferramentas: **dynamic data masking** no Redshift, transformações de PII no **
     ['O que é envelope encryption?', 'Cifrar os dados com uma chave de dados, que é cifrada por uma chave KMS.'],
     ['Como reduzir o custo de chamadas do S3 ao KMS?', 'Ativando S3 Bucket Keys.'],
     ['Como cifrar um RDS já existente?', 'Copiar um snapshot com criptografia e restaurar.'],
-    ['Dynamic data masking altera o dado gravado?', 'Não. Muda só o que cada role vê.']
+    ['Dynamic data masking altera o dado gravado?', 'Não. Muda só o que cada role vê.'],
+    ['Por que hash simples de CPF é fraco?', 'Existem poucos CPFs possíveis, e dá para testar todos. Use HMAC com chave.'],
+    ['O que é k-anonimidade?', 'Cada combinação de características aparece em pelo menos k pessoas.'],
+    ['GetObject permitido, SSE-KMS e AccessDenied: o que falta?', 'kms:Decrypt, no IAM ou na key policy.'],
+    ['Qual é o intervalo da rotação automática no KMS?', '365 dias por padrão, de 90 a 2.560.'],
+    ['A rotação do KMS cifra de novo os dados antigos?', 'Não. Eles continuam legíveis com o material anterior.'],
+    ['Como compartilhar um snapshot do RDS cifrado com aws/rds?', 'Copiar com uma chave própria e compartilhar a cópia e a chave.'],
+    ['Nem o administrador do banco pode ler o cartão. Qual solução?', 'Criptografia no cliente, antes do envio.'],
+    ['SSE-C em buckets novos do S3: qual é o padrão atual?', 'Desativado, desde abril de 2026.']
   ],
   quiz: [
     ['A conta B tem acesso ao bucket da conta A, mas recebe Access Denied em objetos SSE-KMS com chave gerenciada pelo cliente. O que falta?', ['Permitir a conta B na key policy e o uso da chave no IAM dela'], ['Ativar versionamento no bucket', 'Trocar a região da conta B', 'Compartilhar com a conta B a chave aws/s3 gerenciada pela AWS'], 'Para ler objetos SSE-KMS é preciso também kms:Decrypt, permitido dos dois lados.'],
@@ -335,7 +360,17 @@ No Athena, particione os logs do CloudTrail por conta, região e data. A **parti
     ['Quantos dias mostra o histórico de eventos do CloudTrail?', '90 dias de eventos de gerenciamento.'],
     ['Como provar que um log do CloudTrail não foi alterado?', 'Com log file validation.'],
     ['Como consultar eventos do CloudTrail por SQL sem montar tabelas?', 'CloudTrail Lake.'],
-    ['Qual log mostra tráfego de rede?', 'VPC Flow Logs.']
+    ['Qual log mostra tráfego de rede?', 'VPC Flow Logs.'],
+    ['Quem não consegue desligar uma trilha da organização?', 'As contas membro.'],
+    ['Por que não registrar eventos de dados do próprio bucket de logs?', 'Cada entrega gera um novo evento, em laço, com custo.'],
+    ['A data protection policy mascara logs já gravados?', 'Não, só os que chegam depois.'],
+    ['Que permissão permite ver o dado mascarado no CloudWatch Logs?', 'logs:Unmask.'],
+    ['Trilha criada pela CLI não registra nada. O que faltou?', 'O comando start-logging.'],
+    ['Logs do CloudTrail já estão no S3. Como consultar por SQL?', 'Com Athena e partition projection.'],
+    ['Qual formato o Security Lake usa?', 'OCSF, em Parquet.'],
+    ['Quantos dias de logs deixar no OpenSearch, se a lei exige anos?', 'Poucos. O restante fica no S3, mais barato.'],
+    ['A chave de acesso vazou. O que fazer primeiro?', 'Desativar a chave. A investigação vem depois.'],
+    ['O CloudTrail mostra o SQL executado no Redshift?', 'Não. Para isso, use o audit log do Redshift.']
   ],
   quiz: [
     ['Uma auditoria exige saber quem leu cada objeto de um bucket daqui em diante. O que ativar?', ['Eventos de dados do S3 no CloudTrail'], ['Métricas de armazenamento do S3', 'Versionamento do bucket', 'AWS Trusted Advisor'], 'GetObject é um evento de dados, não registrado por padrão.'],
@@ -417,7 +452,16 @@ No data sharing, o **produtor** cria o datashare e o **consumidor** cria um banc
     ['Como impedir uso de regiões não permitidas?', 'Com SCP e a condição aws:RequestedRegion.'],
     ['Serviço com histórico de configuração dos recursos?', 'AWS Config.'],
     ['SCP e Config: qual impede e qual detecta?', 'SCP impede. Config detecta.'],
-    ['O que é data mesh?', 'Modelo em que cada área oferece seus dados como produto, sob regras comuns.']
+    ['O que é data mesh?', 'Modelo em que cada área oferece seus dados como produto, sob regras comuns.'],
+    ['O Macie lê tabelas do Redshift ou do DynamoDB?', 'Não. Só objetos do S3.'],
+    ['O Macie reconhece CPF sem configuração própria?', 'Sim. CPF e CNPJ estão entre os identificadores gerenciados.'],
+    ['A SCP vale para a conta de gerenciamento?', 'Não. Não guarde dados nela.'],
+    ['Por que usar NotAction na SCP de regiões?', 'Para liberar serviços globais, como o IAM.'],
+    ['CloudTrail ou Config: quem mudou e como estava antes?', 'CloudTrail diz quem mudou. Config mostra como estava.'],
+    ['A chave não pode ficar na AWS. O que usar?', 'External Key Store (XKS).'],
+    ['Duas empresas querem cruzar clientes sem mostrar as linhas. Qual serviço?', 'AWS Clean Rooms.'],
+    ['Como aprovar uma assinatura sem liberar a coluna de CPF?', 'Com um asset filter no SageMaker Catalog.'],
+    ['Residência e soberania: qual é a diferença?', 'Residência é onde o dado está. Soberania é quais leis valem e quem o controla.']
   ],
   quiz: [
     ['Uma empresa precisa descobrir quais buckets contêm números de cartão e CPFs, com o MENOR esforço. O que usar?', ['Amazon Macie'], ['AWS Config', 'Consultas manuais no Athena', 'AWS Shield'], 'O Macie faz a descoberta automatizada de dados sensíveis no S3.'],

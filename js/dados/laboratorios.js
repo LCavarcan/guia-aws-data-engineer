@@ -443,6 +443,141 @@ Espere uns três minutos e veja o histórico. O estado deve passar por **ALARM**
   desafio: { p: 'Como fazer o alarme avisar quando nenhum arquivo chegar em um dia?', r: 'Crie um metric filter para as linhas ACEITOS, com período de um dia e limite menor que 1, e use treat-missing-data como breaching. Assim, a falta de dados também dispara o alarme. Uma ação no SNS envia o e-mail.' }
 },
 {
+  id: '12', titulo: 'Achar e proteger dados pessoais', mods: ['4.5', '4.2', '4.3'], min: 60, plano: 'gratuito',
+  custo: 'Quase nada: poucos pedidos ao S3 e um parâmetro sem custo adicional.',
+  antes: '2',
+  objetivo: 'Encontrar CPFs em um arquivo, trocar por códigos, liberar só a versão segura e atender a um pedido de exclusão.',
+  passos: [
+    ['Procurar CPFs no arquivo', T`Antes de proteger, é preciso achar. Este programa lê cada coluna e conta os valores com 11 dígitos seguidos. É a mesma ideia do **Amazon Macie**, em miniatura.
+    source ~/lab/lab.sh
+    cat > achar.py <<'EOF'
+    import csv, re, sys
+    from collections import Counter
+    achados, total = Counter(), 0
+    with open(sys.argv[1], newline="") as f:
+        for linha in csv.DictReader(f):
+            total += 1
+            for coluna, valor in linha.items():
+                if re.fullmatch(r"[0-9]{11}", valor or ""):
+                    achados[coluna] += 1
+    print("linhas:", total)
+    for coluna, n in achados.items():
+        print(f"coluna {coluna}: {100 * n / total:.0f}% parecem CPF")
+    if not achados:
+        print("nenhum CPF encontrado")
+    EOF
+    python3 achar.py vendas-2026-07.csv
+O resultado deve apontar só a coluna **cpf**, com 100%.
+> O Macie faz isso em todos os buckets e já reconhece CPF e CNPJ. Ele não entra aqui porque pode gerar custo depois do período de teste.
+@@ Dados pessoais que o Macie reconhece|https://docs.aws.amazon.com/macie/latest/user/mdis-reference-pii.html`],
+    ['Guardar uma chave secreta', T`A chave transforma o CPF em código. Ela fica cifrada no **Parameter Store**, longe dos dados.
+    aws ssm put-parameter --name /guia/chave-hmac --type SecureString --value $(python3 -c "import secrets; print(secrets.token_hex(32))")
+    aws ssm get-parameter --name /guia/chave-hmac --query Parameter.Value --output text
+O segundo comando mostra um texto **cifrado**. Para ver a chave, seria preciso acrescentar --with-decryption e ter permissão no KMS.
+> Se você repetir o primeiro comando, a AWS recusa, porque o parâmetro já existe. Isso é bom: trocar a chave mudaria todos os códigos.
+@@ SecureString|https://docs.aws.amazon.com/systems-manager/latest/userguide/secure-string-parameter-kms-encryption.html`],
+    ['Trocar o CPF por um código', T`    cat > trocar.py <<'EOF'
+    import boto3, csv, hashlib, hmac
+    chave = boto3.client("ssm").get_parameter(Name="/guia/chave-hmac", WithDecryption=True)["Parameter"]["Value"].encode()
+    cpfs, codigos = set(), set()
+    with open("vendas-2026-07.csv", newline="") as e, open("vendas-seguras.csv", "w", newline="") as s:
+        leitor = csv.DictReader(e)
+        campos = ["pessoa" if c == "cpf" else c for c in leitor.fieldnames]
+        saida = csv.DictWriter(s, campos, lineterminator="\n")
+        saida.writeheader()
+        for linha in leitor:
+            cpf = linha.pop("cpf")
+            linha["pessoa"] = hmac.new(chave, cpf.encode(), hashlib.sha256).hexdigest()[:20]
+            cpfs.add(cpf)
+            codigos.add(linha["pessoa"])
+            saida.writerow(linha)
+    print("pessoas antes:", len(cpfs), "| depois:", len(codigos))
+    EOF
+    python3 trocar.py
+    head -3 vendas-seguras.csv
+    python3 achar.py vendas-seguras.csv
+Os dois números devem ser **iguais**. Ainda dá para contar clientes e fazer joins, mas o CPF não aparece mais.
+Isso é **pseudonimização**. Quem tiver a chave consegue refazer a ligação, e por isso o arquivo ainda é dado pessoal.`],
+    ['Enviar com etiquetas', T`O original vai com pii=sim. A versão segura, com pii=nao.
+    aws s3api put-object --bucket $BUCKET --key clientes/original.csv --body vendas-2026-07.csv --tagging "pii=sim"
+    aws s3api put-object --bucket $BUCKET --key clientes/seguro.csv --body vendas-seguras.csv --tagging "pii=nao"
+    aws s3api get-object-tagging --bucket $BUCKET --key clientes/original.csv`],
+    ['Criar uma role que só lê o que é seguro', T`A política libera a pasta só para objetos com pii=nao. Ela também nega qualquer pedido ao S3 em outra região.
+    cat > confianca.json <<EOF
+    { "Version": "2012-10-17",
+      "Statement": [ { "Effect": "Allow", "Principal": { "AWS": "arn:aws:iam::$CONTA:root" }, "Action": "sts:AssumeRole" } ] }
+    EOF
+    cat > leitor.json <<EOF
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "SoSemDadosPessoais",
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::$BUCKET/clientes/*",
+          "Condition": { "StringEquals": { "s3:ExistingObjectTag/pii": "nao" } }
+        },
+        {
+          "Sid": "SoNestaRegiao",
+          "Effect": "Deny",
+          "Action": "s3:*",
+          "Resource": "*",
+          "Condition": { "StringNotEquals": { "aws:RequestedRegion": "$AWS_REGION" } }
+        }
+      ]
+    }
+    EOF
+    aws iam create-role --role-name guia-leitor --assume-role-policy-document file://confianca.json --query Role.Arn
+    aws iam put-role-policy --role-name guia-leitor --policy-name leitura --policy-document file://leitor.json
+@@ Etiquetas de objetos em políticas|https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging-and-policies.html`],
+    ['Testar sem adivinhar', T`O **simulador de políticas** responde o que a role pode fazer, sem ler nada de verdade. Você informa a etiqueta e a região do pedido.
+    simular() {
+      aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::$CONTA:role/guia-leitor \
+        --action-names s3:GetObject --resource-arns arn:aws:s3:::$BUCKET/clientes/arquivo.csv \
+        --context-entries ContextKeyName=s3:ExistingObjectTag/pii,ContextKeyValues=$1,ContextKeyType=string \
+                          ContextKeyName=aws:RequestedRegion,ContextKeyValues=$2,ContextKeyType=string \
+        --query 'EvaluationResults[0].EvalDecision' --output text
+    }
+    simular nao $AWS_REGION
+    simular sim $AWS_REGION
+    simular nao regiao-proibida
+As respostas esperadas são, nesta ordem:
+- **allowed**: a etiqueta é a certa, e a região também.
+- **implicitDeny**: nenhuma regra permite. É a falta de um Allow.
+- **explicitDeny**: a segunda regra proíbe, mesmo com a etiqueta certa.
+@@ Simulador de políticas|https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html`],
+    ['Conferir o bloqueio de acesso público', T`    aws s3api get-public-access-block --bucket $BUCKET
+Os quatro valores devem ser **true**, o padrão em buckets novos. Com eles, uma política pública é recusada, mesmo que alguém a escreva por engano.
+@@ Block Public Access|https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html`],
+    ['Atender a um pedido de exclusão', T`Uma pessoa pediu para ser esquecida. Aqui, é a da primeira linha do arquivo. O programa regrava o original sem ela e apaga as **versões antigas**, porque o laboratório 2 ligou o versionamento.
+    cat > esquecer.py <<'EOF'
+    import boto3, csv, io, os
+    bucket = boto3.resource("s3").Bucket(os.environ["BUCKET"])
+    chave = "clientes/original.csv"
+    linhas = list(csv.DictReader(io.StringIO(bucket.Object(chave).get()["Body"].read().decode())))
+    alvo = linhas[0]["cpf"]
+    ficam = [l for l in linhas if l["cpf"] != alvo]
+    texto = io.StringIO()
+    saida = csv.DictWriter(texto, linhas[0].keys(), lineterminator="\n")
+    saida.writeheader()
+    saida.writerows(ficam)
+    bucket.put_object(Key=chave, Body=texto.getvalue().encode(), Tagging="pii=sim")
+    print("linhas removidas:", len(linhas) - len(ficam))
+    versoes = [v for v in bucket.object_versions.filter(Prefix=chave) if v.object_key == chave]
+    print("versoes antes:", len(versoes))
+    for v in versoes:
+        if not v.is_latest:
+            v.delete()
+    print("versoes depois:", len([v for v in bucket.object_versions.filter(Prefix=chave) if v.object_key == chave]))
+    EOF
+    python3 esquecer.py
+O número de versões deve terminar em **1**. Sem apagar as antigas, o CPF continuaria no bucket.
+> O programa não mostra o CPF na tela de propósito. O registro de uma exclusão não deve repetir o dado excluído.`]
+  ],
+  desafio: { p: 'O pedido de exclusão foi mesmo cumprido? Onde o CPF dessa pessoa ainda está?', r: 'Ainda não. Ele continua em vendas/, nos arquivos da pasta ~/lab e nas cópias criadas por outros laboratórios, como o Parquet do Glue e a tabela do Redshift. O código dela também segue em clientes/seguro.csv. Por isso um inventário de onde cada dado pessoal fica é o primeiro passo da governança.' }
+},
+{
   id: '9', titulo: 'Consultar o data lake com Athena', mods: ['3.1', '3.2', '2.4'], min: 60, plano: 'pago',
   custo: 'Frações de centavo: cada consulta é cobrada por no mínimo 10 MB lidos.',
   antes: '4',
@@ -581,13 +716,14 @@ Se o segundo comando disser que o workgroup ainda existe, espere um minuto e rep
     aws lambda delete-function --function-name guia-valida
     aws dynamodb delete-table --table-name guia-pedidos
     aws cloudwatch delete-alarms --alarm-names guia-recusados
-    aws logs delete-log-group --log-group-name /aws/lambda/guia-valida`],
+    aws logs delete-log-group --log-group-name /aws/lambda/guia-valida
+    aws ssm delete-parameter --name /guia/chave-hmac`],
     ['Apagar o que é do plano pago', T`Só se você fez os laboratórios 9 e 10:
     aws athena delete-work-group --work-group guia --recursive-delete-option
     aws redshift-serverless delete-workgroup --workgroup-name guia
     sleep 90
     aws redshift-serverless delete-namespace --namespace-name guia`],
-    ['Apagar as roles', T`    for r in guia-lambda guia-glue guia-sfn guia-agenda guia-redshift; do
+    ['Apagar as roles', T`    for r in guia-lambda guia-glue guia-sfn guia-agenda guia-redshift guia-leitor; do
       for p in $(aws iam list-role-policies --role-name $r --query 'PolicyNames[]' --output text); do aws iam delete-role-policy --role-name $r --policy-name $p; done
       for a in $(aws iam list-attached-role-policies --role-name $r --query 'AttachedPolicies[].PolicyArn' --output text); do aws iam detach-role-policy --role-name $r --policy-arn $a; done
       aws iam delete-role --role-name $r
