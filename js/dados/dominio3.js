@@ -88,7 +88,16 @@ Com o **boto3** você inicia jobs, consultas e máquinas de estado. Trate pagina
     ['Ferramenta visual e sem código para limpar dados?', 'AWS Glue DataBrew.'],
     ['Onde declarar bibliotecas Python do MWAA?', 'No requirements.txt, no bucket do ambiente.'],
     ['Para que servem bootstrap actions no EMR?', 'Instalar e configurar software antes de o cluster processar.'],
-    ['O que é zero-ETL?', 'Replicação gerenciada de uma fonte para o Redshift sem pipeline próprio.']
+    ['O que é zero-ETL?', 'Replicação gerenciada de uma fonte para o Redshift sem pipeline próprio.'],
+    ['Sensores do Airflow ocupam todos os workers. O que fazer?', 'Usar mode="reschedule" ou operadores deferrable.'],
+    ['O job do Glue aparece como concluído em 2 segundos no Step Functions. O que falta?', 'O .sync na integração, para esperar o fim do job.'],
+    ['list_objects_v2 devolveu só 1.000 objetos. Por quê?', 'É o máximo por página. Use um paginator.'],
+    ['Como a Lambda executa SQL no Redshift sem manter conexão?', 'Com a Redshift Data API, que é assíncrona.'],
+    ['Qual é o timeout padrão de um job do Glue 5.0 ou mais novo?', '480 minutos. Até a versão 4.0, 2.880 minutos.'],
+    ['Latency e IntegrationLatency altas na API: onde está o problema?', 'No backend, atrás do API Gateway.'],
+    ['Quantas partições um CTAS do Athena grava?', 'Até 100. Para mais, complete com INSERT INTO.'],
+    ['O que causa um laço infinito entre S3 e Lambda?', 'Gravar a saída no mesmo local que dispara a função.'],
+    ['Um parceiro atrasa o arquivo às vezes. Agenda ou evento?', 'Evento na chegada, mais uma agenda que confere e avisa se faltou.']
   ],
   quiz: [
     ['Uma analista sem experiência em programação precisa limpar datas e nomes e repetir o processo toda semana. O que indicar?', ['AWS Glue DataBrew com uma receita agendada'], ['Um job PySpark agendado em um cluster EMR', 'Uma aplicação Flink', 'Funções Lambda em Java'], 'O DataBrew é visual, guarda as etapas em uma receita e permite agendar.'],
@@ -174,7 +183,16 @@ Numere com ROW_NUMBER() OVER (PARTITION BY id ORDER BY atualizado_em DESC) e fiq
     ['WHERE ou HAVING filtra grupos já agregados?', 'HAVING.'],
     ['Como ficar só com o registro mais recente por chave?', 'ROW_NUMBER com PARTITION BY na chave e ordem decrescente de data.'],
     ['Como fazer cada gerente ver só sua região no QuickSight?', 'Row-level security.'],
-    ['Notebooks PySpark sem cluster, dentro do Athena?', 'Amazon Athena for Apache Spark.']
+    ['Notebooks PySpark sem cluster, dentro do Athena?', 'Amazon Athena for Apache Spark.'],
+    ['Usuário fora do dataset de regras de RLS do QuickSight vê o quê?', 'Nada.'],
+    ['Muitos usuários abrem o mesmo painel sobre o Athena. Como reduzir custo?', 'Importar para o SPICE, com atualização incremental.'],
+    ['Filtrar a tabela da direita no WHERE de um LEFT JOIN causa o quê?', 'Vira um INNER JOIN. Ponha a condição no ON.'],
+    ['NOT IN com um NULL na lista devolve o quê?', 'Nenhuma linha. Prefira NOT EXISTS.'],
+    ['Que tipo de view o Redshift exige sobre tabela externa?', 'Late binding, com WITH NO SCHEMA BINDING.'],
+    ['AVG conta os nulos?', 'Não, ignora. Trocar nulo por zero muda a média.'],
+    ['No Spark, quando os dados são lidos de fato?', 'Só em uma ação, como show, count ou write.'],
+    ['Média móvel com ROWS e um dia faltando: qual é o problema?', 'ROWS conta linhas, não dias. Complete o calendário antes.'],
+    ['ROLLUP (ano, mes) devolve o quê?', 'O mês, o subtotal por ano e o total geral.']
   ],
   quiz: [
     ['Um painel do QuickSight, com dados atualizados uma vez ao dia, sobrecarrega o Redshift quando centenas de pessoas o abrem. O que fazer?', ['Importar os dados para o SPICE com atualização diária'], ['Usar direct query com mais filtros em cada visualização', 'Criar um painel para cada pessoa', 'Mover os dados para o Glacier'], 'O SPICE responde da memória e o Redshift é consultado só na atualização.'],
@@ -272,7 +290,15 @@ Envie os logs ao S3, porque o cluster pode terminar. Use a Spark UI e as métric
     ['O que faz o ANALYZE no Redshift?', 'Atualiza as estatísticas usadas pelo planejador.'],
     ['Uma tarefa do Spark demora muito mais que as outras. O que é?', 'Data skew.'],
     ['Retenção padrão do CloudWatch Logs?', 'Sem expiração. Defina um prazo para controlar o custo.'],
-    ['Memória do driver do Glue no limite: causa comum?', 'Excesso de arquivos pequenos para listar.']
+    ['Memória do driver do Glue no limite: causa comum?', 'Excesso de arquivos pequenos para listar.'],
+    ['Quem leu um objeto do S3? O que precisa estar ligado?', 'Eventos de dados do CloudTrail. Eles não vêm ativados.'],
+    ['Qual parâmetro grava as consultas no audit log do Redshift?', 'enable_user_activity_logging.'],
+    ['Alarme para um job que nem começou: como tratar dados ausentes?', 'Como breaching.'],
+    ['O CloudTrail Lake aceita novos clientes?', 'Não, desde 31/05/2026. Use trilha no S3 com Athena.'],
+    ['DS_BCAST_INNER em uma tabela que cresceu: primeira ação?', 'Rodar ANALYZE e rever a DISTKEY.'],
+    ['Metric filter ou subscription filter para enviar os registros?', 'Subscription filter. O metric filter só gera um número.'],
+    ['Overwrite no Spark apagou todas as partições. O que faltou?', 'partitionOverwriteMode em dynamic.'],
+    ['Por que olhar o p95, e não só a média?', 'A média esconde poucos casos muito lentos.']
   ],
   quiz: [
     ['Uma tabela do Glue Data Catalog foi excluída. Como descobrir qual identidade fez isso?', ['Consultar os eventos no AWS CloudTrail'], ['Ver as métricas do CloudWatch', 'Rodar um novo crawler', 'Consultar o AWS Budgets'], 'O CloudTrail registra a chamada de API, a identidade e o horário.'],
@@ -357,7 +383,16 @@ Compare contagens e somas entre origem e destino. O **DMS data validation** comp
     ['O que faz um profile job do DataBrew?', 'Gera estatísticas, valores ausentes, distribuição e atípicos.'],
     ['Amostragem que garante grupos pequenos representados?', 'Estratificada.'],
     ['O que é salting?', 'Acrescentar um sufixo à chave para espalhar dados concentrados.'],
-    ['Onde ver skew de tabelas no Redshift?', 'Coluna skew_rows em SVV_TABLE_INFO.']
+    ['Onde ver skew de tabelas no Redshift?', 'Coluna skew_rows em SVV_TABLE_INFO.'],
+    ['Qual regra pega uma origem que chegou vazia?', 'RowCount. Regras por linha passam em um conjunto vazio.'],
+    ['Como criar um limite que acompanha o histórico no DQDL?', 'Com regra dinâmica, como RowCount > avg(last(7)) * 0.7.'],
+    ['A diferença entre sistemas aparece só perto da meia-noite. Qual é a causa?', 'Fuso horário.'],
+    ['Contagens iguais garantem dados iguais?', 'Não. Compare também somas, checksums e ids nos dois sentidos.'],
+    ['Quantas linhas um projeto do DataBrew mostra por padrão?', '500, até o máximo de 5.000.'],
+    ['TABLESAMPLE BERNOULLI reduz o custo no Athena?', 'Não, ele lê tudo. O SYSTEM lê menos.'],
+    ['Para reduzir o erro da amostra à metade, quanto aumentar?', '4 vezes.'],
+    ['Join lento com muitos nulos na chave. O que fazer?', 'Tratar os nulos à parte: eles caem na mesma partição e nunca casam.'],
+    ['No join com salting, o que acontece com a tabela pequena?', 'É repetida uma vez para cada valor do sal.']
   ],
   quiz: [
     ['Um job do Glue deve verificar se order_id não é nulo nem repetido antes de gravar, com pouco código. O que usar?', ['AWS Glue Data Quality com regras DQDL'], ['Amazon Macie com um job de descoberta', 'AWS Config com regras gerenciadas', 'CloudTrail com eventos de dados'], 'IsComplete e IsUnique atendem ao pedido dentro do próprio job.'],
