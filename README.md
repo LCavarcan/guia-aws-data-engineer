@@ -14,7 +14,7 @@ Para continuar em outro computador, use **Salvar progresso**: baixe o arquivo em
 
 - 18 módulos: 1 de base e os 17 tópicos do guia oficial
 - Em cada módulo: aula com leitura em voz alta, apostila que pode virar PDF, cartões e quiz
-- Teoria detalhada e lista de verificação para cada um dos 120 itens do guia oficial da prova
+- Teoria detalhada e lista de verificação para cada um dos 120 itens do guia oficial da prova, mais 17 itens de fundamentos no módulo de base
 - Provinha inicial de 36 questões
 - Simulado de 65 questões em 130 minutos, mais simulados sorteados
 - Questões em inglês, como na prova, com botão de tradução e explicação em português
@@ -37,7 +37,7 @@ As alternativas são embaralhadas na tela. A versão em inglês fica em `js/dado
 
 As fontes Fredoka e Nunito (licença OFL) e os ícones Material Symbols (licença Apache 2.0) estão incluídos no projeto. O mascote foi desenhado para este guia.
 
-A estrutura segue o [guia oficial da prova](https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html), consultado em 25/12/2026. Os principais fatos de todas as apostilas foram conferidos com a documentação em 25/12/2026. Seções sem fonte trazem conceitos gerais, ainda não conferidos. A teoria detalhada foi escrita em 26/12/2026: os limites e comportamentos mais importantes foram conferidos com a documentação, mas não cada frase. As questões são autorais e não são questões reais da prova. Os quizzes dos quatro domínios têm 10 questões por módulo, e os fatos centrais das 119 acrescentadas em 26/12/2026 foram conferidos com a documentação. O módulo de base tem 3. Os serviços da AWS mudam, então confira a documentação em caso de dúvida.
+A estrutura segue o [guia oficial da prova](https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html), consultado em 25/12/2026. Os principais fatos de todas as apostilas foram conferidos com a documentação em 25/12/2026. Seções sem fonte trazem conceitos gerais, ainda não conferidos. A teoria detalhada foi escrita em 26/12/2026: os limites e comportamentos mais importantes foram conferidos com a documentação, mas não cada frase. A do módulo de base foi escrita em 29/12/2026, com o mesmo critério. As questões são autorais e não são questões reais da prova. Os quizzes dos quatro domínios têm 10 questões por módulo, e os fatos centrais das 119 acrescentadas em 26/12/2026 foram conferidos com a documentação. O módulo de base tem 3. Os serviços da AWS mudam, então confira a documentação em caso de dúvida.
 
 Os comandos dos laboratórios foram testados em um simulador da AWS (moto), que não cobre todos os serviços, e não em uma conta real. As regras do plano gratuito foram consultadas em 25/12/2026.
 

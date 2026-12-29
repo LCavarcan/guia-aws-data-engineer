@@ -86,10 +86,12 @@ const salvar = () => {
   atualizarJogo();
   try { localStorage.setItem(CHAVE, JSON.stringify(S)); semArmazenamento = false; } catch { semArmazenamento = true; }
 };
-// Teoria detalhada: cada item segue o número da habilidade no guia oficial da prova
-const ITENS = Object.values(G.itens);
+// Teoria detalhada: cada item segue o número da habilidade no guia oficial da prova.
+// Os do módulo de base (0.x) são só deste guia e ficam fora do roteiro da prova.
+const TEORIA = Object.values(G.itens);
+const ITENS = TEORIA.filter(i => !i.n.startsWith('0.'));
 G.modulos.forEach(m => {
-  m.itens = ITENS.filter(i => i.n.startsWith(m.id + '.'));
+  m.itens = TEORIA.filter(i => i.n.startsWith(m.id + '.'));
   m.horas += Math.round(m.itens.length / 4); // cerca de 15 minutos por item
 });
 const dominados = l => l.filter(i => S.item[i.n]).length;
@@ -190,7 +192,7 @@ function roteiro() {
     <p>Estes são os ${ITENS.length} itens do <a href="https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html" target="_blank" rel="noopener">guia oficial da prova</a>, com a mesma numeração. Cada um tem sua teoria detalhada. Marque quando souber explicar o item sem consultar.</p>
     <p><strong>${n} de ${ITENS.length} dominados</strong></p><progress max="${ITENS.length}" value="${n}" aria-label="Itens dominados"></progress>
     <p><label><input type="checkbox" id="falta"> Mostrar só o que falta</label></p>
-    ${G.modulos.filter(m => m.itens.length).map(m => `<section class="grupo"><h2>${m.id} ${esc(m.titulo)} <span class="suave">${dominados(m.itens)} de ${m.itens.length}</span></h2><ul class="itens">${m.itens.map(i => `<li class="${S.item[i.n] ? 'ok' : ''}"><a href="#/modulo/${m.id}/detalhe/${i.n}">${ic(S.item[i.n] ? 'check_circle' : 'radio_button_unchecked')}<span>${i.n} ${esc(i.t)}${S.item[i.n] ? '<span class="so-leitor"> (dominado)</span>' : ''}</span></a></li>`).join('')}</ul></section>`).join('')}`;
+    ${G.modulos.filter(m => m.dom && m.itens.length).map(m => `<section class="grupo"><h2>${m.id} ${esc(m.titulo)} <span class="suave">${dominados(m.itens)} de ${m.itens.length}</span></h2><ul class="itens">${m.itens.map(i => `<li class="${S.item[i.n] ? 'ok' : ''}"><a href="#/modulo/${m.id}/detalhe/${i.n}">${ic(S.item[i.n] ? 'check_circle' : 'radio_button_unchecked')}<span>${i.n} ${esc(i.t)}${S.item[i.n] ? '<span class="so-leitor"> (dominado)</span>' : ''}</span></a></li>`).join('')}</ul></section>`).join('')}`;
   $('#falta').onchange = ev => {
     $$('.itens .ok').forEach(l => { l.hidden = ev.target.checked; });
     $$('.grupo').forEach(g => { g.hidden = ev.target.checked && !$$('li:not(.ok)', g).length; });
@@ -227,7 +229,7 @@ function modulo(id, aba = 'aula', alvo) {
     parte.innerHTML = `<p class="nao-imprime"><button id="ouvir">${ic('volume_up')}Ouvir a aula</button></p>
       <article class="texto" id="aula">${md(m.aula)}</article>
       <section class="caixa texto"><h3 style="margin-top:0">Pense antes de abrir</h3><p>${esc(m.ex.p)}</p><details><summary>Ver resposta</summary><p>${esc(m.ex.r)}</p></details></section>
-      <h3>Para se aprofundar, na documentação da AWS</h3><ul>${m.links.map(l => `<li><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a></li>`).join('')}
+      <h3>Referências opcionais, se tiver curiosidade</h3><ul>${m.links.map(l => `<li><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a></li>`).join('')}
       <li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent('DEA-C01 ' + m.titulo + ' AWS')}" target="_blank" rel="noopener">Buscar videoaulas gratuitas no YouTube</a></li></ul>${botaoConcluir()}`;
     ligarConcluir();
     ligarVoz($('#ouvir'), $('#aula'));
@@ -236,10 +238,10 @@ function modulo(id, aba = 'aula', alvo) {
     $('#imprimir').onclick = () => window.print();
     ligarConcluir();
   } else if (aba === 'detalhe') {
-    parte.innerHTML = `<p>Um texto para cada item que o guia oficial lista neste módulo. <strong id="cont"></strong></p>
+    parte.innerHTML = `<p>${m.dom ? 'Um texto para cada item que o guia oficial lista neste módulo.' : 'Tudo o que você precisa da base, sem sair do guia. Os links de fonte são opcionais.'} <strong id="cont"></strong></p>
       <p class="linha nao-imprime"><button id="abrir">Abrir todos</button><button id="imprimir">${ic('print')}Imprimir ou salvar em PDF</button></p>
       ${m.itens.map(i => `<details class="item" id="i${i.n}" ${i.n === alvo ? 'open' : ''}><summary><span class="marca-item"></span>${i.n} ${esc(i.t)}</summary><article class="texto">${md(i.x)}</article><label class="nao-imprime"><input type="checkbox" data-item="${i.n}" ${S.item[i.n] ? 'checked' : ''}> Sei explicar este item sem consultar</label></details>`).join('')}
-      <p class="linha nao-imprime"><a class="botao pri" href="#/modulo/${id}/${depois[0]}">Próxima parte</a><a class="botao" href="#/roteiro">Ver o roteiro completo</a></p>`;
+      <p class="linha nao-imprime"><a class="botao pri" href="#/modulo/${id}/${depois[0]}">Próxima parte</a>${m.dom ? '<a class="botao" href="#/roteiro">Ver o roteiro completo</a>' : ''}</p>`;
     const pinta = () => {
       $('#cont').textContent = `${dominados(m.itens)} de ${m.itens.length} dominados.`;
       $$('.item', parte).forEach(d => { const f = !!S.item[d.id.slice(1)]; $('.marca-item', d).innerHTML = ic(f ? 'check_circle' : 'radio_button_unchecked'); });

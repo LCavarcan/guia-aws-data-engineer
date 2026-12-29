@@ -171,7 +171,7 @@ I('1.1.9', 'Lidar com throttling e limites', T`| Serviço | Erro | O que fazer |
 **Números que valem decorar**
 - DynamoDB: **1 WCU** grava 1 KB por segundo. **1 RCU** lê 4 KB com consistência forte, ou 8 KB com consistência eventual. Transações custam o dobro.
 - Cada partição do DynamoDB aguenta **3.000 RCU e 1.000 WCU**. É por isso que uma chave quente sofre throttling mesmo com capacidade sobrando na tabela.
-- S3: ao menos **3.500 gravações e 5.500 leituras por segundo por prefixo**.
+- S3: ao menos **3.500 gravações e 11.000 leituras por segundo por prefixo**.
 **Conta típica**: gravar 100 itens de 2,5 KB por segundo exige 100 x 3 = **300 WCU**, porque o tamanho arredonda para cima. Ler 100 itens de 6 KB com consistência eventual exige 100 x 2 / 2 = **100 RCU**.
 **Backoff com jitter**: espere 1, 2, 4, 8 segundos, somando um valor aleatório. Sem o aleatório, todos os clientes repetem juntos e derrubam o serviço de novo.
 **BatchWriteItem e PutRecords** podem ter **sucesso parcial**. Verifique UnprocessedItems e FailedRecordCount e reenvie só o que falhou.

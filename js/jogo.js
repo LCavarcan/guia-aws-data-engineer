@@ -12,7 +12,7 @@ const NIVEIS = [[0, 'Gota de dado'], [100, 'Arquivo CSV'], [250, 'Parquet capric
 // Quantas vezes a questão já foi acertada. Progresso antigo só guardava a última tentativa.
 const acertosDe = r => r ? r.c ?? +r.ok : 0;
 function xp() {
-  let n = S.rev * XP.cartao + dominados(ITENS) * XP.item;
+  let n = S.rev * XP.cartao + dominados(TEORIA) * XP.item;
   G.modulos.forEach(m => { const e = S.mod[m.id] || {}; ['aula', 'apostila', 'cartoes', 'quiz'].forEach(a => { if (e[a]) n += XP[a]; }); });
   G.labs.forEach(l => { n += passosFeitos(l) * XP.passo; });
   Object.keys(S.q).forEach(id => { const c = QUESTOES[id] ? acertosDe(S.q[id]) : 0; if (c) n += XP.acerto + (c - 1) * XP.repetido; });
