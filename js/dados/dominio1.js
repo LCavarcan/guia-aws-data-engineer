@@ -174,7 +174,15 @@ Repita com **exponential backoff e jitter**. No DynamoDB, distribua a partition 
     ['Serviço para replicar mudanças contínuas (CDC) de um banco?', 'AWS DMS.'],
     ['O que faz o Glue job bookmark?', 'Guarda o ponto já processado, para o job tratar só dados novos.'],
     ['Serviço para trazer dados de SaaS sem código?', 'Amazon AppFlow.'],
-    ['Como dar um IP de saída fixo a recursos privados?', 'NAT gateway com Elastic IP.']
+    ['Como dar um IP de saída fixo a recursos privados?', 'NAT gateway com Elastic IP.'],
+    ['Quanto cada shard do Kinesis entrega no modo compartilhado?', '2 MB/s e 5 leituras por segundo, divididos entre todos os consumidores.'],
+    ['O que o export do DynamoDB para o S3 exige, e o que ele poupa?', 'Exige PITR ativo. Não consome RCU da tabela.'],
+    ['Um registro ruim trava o shard lido pela Lambda. O que configurar?', 'ReportBatchItemFailures, Bisect, MaximumRetryAttempts e um destino OnFailure.'],
+    ['A função está rápida, mas o IteratorAge cresce. Primeiro ajuste?', 'Aumentar o ParallelizationFactor, de 1 a 10 lotes por shard.'],
+    ['Glue lê uma tabela JDBC enorme com um executor só. Como paralelizar?', 'Com hashfield (ou hashexpression) e hashpartitions.'],
+    ['Agenda às 7h de Brasília com o menor risco de erro?', 'EventBridge Scheduler com o fuso America/Sao_Paulo.'],
+    ['Throttling no DynamoDB com capacidade sobrando: qual é a causa?', 'Partição quente. Troque a partition key ou use write sharding.'],
+    ['Quantas WCU para gravar 100 itens de 2,5 KB por segundo?', '300. Cada item arredonda para 3 KB, e 1 WCU grava 1 KB.']
   ],
   quiz: [
     ['Uma empresa precisa gravar logs de cliques no S3, em Parquet, com alguns minutos de atraso aceitável e o MENOR esforço operacional. O que usar?', ['Amazon Data Firehose com conversão de formato'], ['Kinesis Data Streams com consumidores em EC2', 'Amazon MSK com um cluster Spark no EMR', 'Uma função Lambda agendada a cada segundo'], 'O Firehose agrupa, converte para Parquet e entrega no S3 sem infraestrutura para manter.'],
@@ -272,7 +280,14 @@ Glue usa conexões **JDBC** e precisa de rede até o banco: sub-rede, security g
     ['Como o Glue trata uma coluna com tipos misturados?', 'Com DynamicFrame e a transformação ResolveChoice.'],
     ['Como rodar SQL no Redshift sem manter conexão JDBC?', 'Pela Redshift Data API.'],
     ['Problema clássico de milhares de arquivos pequenos: solução?', 'Compactar ou agrupar. Regra prática: 128 MB ou mais por arquivo.'],
-    ['Serviço da AWS para chamar LLMs por API?', 'Amazon Bedrock.']
+    ['Serviço da AWS para chamar LLMs por API?', 'Amazon Bedrock.'],
+    ['ECS: task role ou task execution role para ler o S3 no código?', 'Task role. A execution role serve para baixar a imagem e gravar logs.'],
+    ['Quantas DPU-horas gastam 10 workers G.1X em 30 minutos?', '5 DPU-horas: 10 DPUs por 0,5 hora.'],
+    ['Por que uma tarefa do Spark leva muito mais tempo que as outras?', 'Skew: uma partição tem dados demais. Use AQE, salting ou broadcast.'],
+    ['Relatório de 4 minutos por trás do API Gateway: qual padrão usar?', 'Assíncrono: devolver um id, processar e entregar uma URL pré-assinada do S3.'],
+    ['O que o Firehose precisa para converter registros em Parquet?', 'Entrada em JSON e um schema em uma tabela do Glue Data Catalog.'],
+    ['Classificar milhões de textos com LLM ao menor custo?', 'Batch inference do Bedrock, com entrada e saída no S3.'],
+    ['Erro de memória no driver do Spark: mais workers resolvem?', 'Não. Evite collect() e agrupe os arquivos pequenos.']
   ],
   quiz: [
     ['Um ETL em PySpark roda por 40 minutos ao dia. A equipe não quer gerenciar clusters. Qual serviço escolher?', ['AWS Glue'], ['AWS Lambda', 'Amazon EMR em EC2', 'Spark em instâncias EC2 próprias'], 'Glue executa Spark sem servidores para gerenciar. A Lambda tem limite de 30 minutos por execução, e as outras opções exigem gestão.'],
@@ -355,7 +370,15 @@ Padrão clássico: **SNS com várias filas SQS**, uma por sistema. Cada sistema 
     ['Para que serve o Distributed Map?', 'Processar milhões de itens em paralelo, como objetos no S3.'],
     ['SNS ou SQS para enviar a mesma mensagem a vários sistemas?', 'SNS, de preferência com uma fila SQS por sistema.'],
     ['O que é uma DLQ?', 'Fila que guarda mensagens que falharam várias vezes, para análise.'],
-    ['Visibility timeout menor que o processamento causa o quê?', 'A mensagem reaparece e é processada em duplicidade.']
+    ['Visibility timeout menor que o processamento causa o quê?', 'A mensagem reaparece e é processada em duplicidade.'],
+    ['O que o .sync faz no Step Functions?', 'Espera o trabalho iniciado terminar antes de seguir. Não existe no Express.'],
+    ['Qual é o limite de dados entre estados do Step Functions?', '256 KiB. Para mais, passe o caminho no S3.'],
+    ['Um fluxo Standard falhou no meio. Como retomar sem refazer tudo?', 'Com redrive, em até 14 dias.'],
+    ['RPO e RTO: o que cada um mede?', 'RPO é quanto dado se pode perder. RTO é quanto tempo se pode ficar parado.'],
+    ['Qual é a retenção máxima de uma mensagem no SQS?', '14 dias. O padrão é 4 dias.'],
+    ['Multi-AZ protege contra um DELETE errado?', 'Não. O erro é copiado. Use versionamento, PITR ou snapshot.'],
+    ['Como perceber que um job nem chegou a rodar?', 'Com um alarme sobre a ausência de dados, e não só sobre erros.'],
+    ['Por que orquestrar com Step Functions, e não com uma Lambda chamando outra?', 'Ele controla ordem, espera e falhas, e você não paga uma função parada esperando.']
   ],
   quiz: [
     ['Um pipeline chama Lambda, Glue e Redshift, com repetição e tratamento de erro. Exige-se o MENOR esforço operacional. O que usar?', ['AWS Step Functions'], ['Airflow instalado em EC2', 'Uma Lambda comum que chama todas as etapas e fica em execução até o fim', 'Cron em uma instância EC2'], 'Step Functions é serverless e traz Retry, Catch e integrações prontas.'],
@@ -443,7 +466,15 @@ Git, testes unitários e de integração, logs estruturados e segredos fora do c
     ['O que o CDK gera por baixo?', 'Modelos do CloudFormation.'],
     ['O que é shuffle no Spark?', 'Troca de dados entre máquinas, comum em joins e agregações.'],
     ['Quando usar broadcast join?', 'Quando uma das tabelas é pequena o bastante para ser copiada a todos os executores.'],
-    ['Banco de grafos gerenciado da AWS?', 'Amazon Neptune.']
+    ['Banco de grafos gerenciado da AWS?', 'Amazon Neptune.'],
+    ['Como calcular a concorrência de uma Lambda?', 'Chamadas por segundo vezes a duração média em segundos.'],
+    ['Reserved concurrency igual a zero faz o quê?', 'Impede a função de rodar. Útil para parar um laço infinito.'],
+    ['Diferença entre repartition e coalesce?', 'repartition faz shuffle e pode aumentar partições. coalesce só diminui, sem shuffle.'],
+    ['O que revisar antes de atualizar uma stack com dados?', 'O change set, para ver se algum recurso será substituído.'],
+    ['O que a drift detection faz?', 'Mostra mudanças feitas fora do template. Ela não corrige.'],
+    ['Mesma stack em todas as contas da organização?', 'CloudFormation StackSets.'],
+    ['Várias Lambdas leem o mesmo modelo de 5 GB. Onde guardar?', 'No EFS, montado em /mnt/, com a função em uma VPC.'],
+    ['Hash ou árvore B para buscar um intervalo de datas?', 'Árvore B. O hash só responde bem a igualdade.']
   ],
   quiz: [
     ['Uma API com Lambda tem latência alta apenas nas primeiras chamadas após um período ocioso. O que resolve?', ['Configurar provisioned concurrency'], ['Configurar reserved concurrency com valor 1', 'Aumentar o timeout da função', 'Mover o código para uma layer'], 'O problema é cold start. Provisioned concurrency mantém ambientes prontos.'],
